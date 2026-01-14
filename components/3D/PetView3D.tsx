@@ -1,13 +1,12 @@
 /**
  * 3D视图容器组件
- * 整合场景、宠物、粒子系统的主渲染组件
+ * 展示玻璃球效果
  */
 import React, { Suspense, useState, useCallback } from 'react';
 import { View, StyleSheet, Text } from 'react-native';
 import { Canvas } from '@react-three/fiber';
-import { OrbitControls } from '@react-three/drei';
-import Scene3D from './Scene3D';
-import Pet3D from './Pet3D';
+import { OrbitControls, Environment } from '@react-three/drei';
+import GlassSphere from './GlassSphere';
 
 interface PetView3DProps {
   petType: 'CAT' | 'DOG' | 'RABBIT';
@@ -17,45 +16,20 @@ interface PetView3DProps {
   isLevelUp?: boolean;
 }
 
-// 加载占位组件
-const LoadingFallback: React.FC = () => (
-  <View style={styles.loadingContainer}>
-    <Text style={styles.loadingText}>Loading...</Text>
-  </View>
-);
-
-// 3D场景内容
-const SceneContent: React.FC<PetView3DProps> = ({
-  petType,
-  petMood,
-  petColor,
-  interactionType,
-  isLevelUp,
-}) => {
+// 场景灯光
+const Lighting: React.FC = () => {
   return (
     <>
-      {/* 场景环境 */}
-      <Scene3D />
-
-      {/* 宠物角色 */}
-      <Pet3D
-        type={petType}
-        mood={petMood}
-        color={petColor}
-        isInteracting={!!interactionType}
-        interactionType={interactionType || undefined}
-      />
-
-      {/* 相机控制 */}
-      <OrbitControls
-        enableZoom={false}
-        enablePan={false}
-        minPolarAngle={Math.PI / 4}
-        maxPolarAngle={Math.PI / 2}
-        minAzimuthAngle={-Math.PI / 4}
-        maxAzimuthAngle={Math.PI / 4}
-        autoRotate
-        autoRotateSpeed={0.5}
+      <ambientLight intensity={0.3} />
+      <directionalLight position={[10, 10, 5]} intensity={1} />
+      <pointLight position={[-10, -10, -5]} intensity={0.5} color="#ff00ff" />
+      <pointLight position={[10, -10, 5]} intensity={0.5} color="#00ffff" />
+      <spotLight
+        position={[0, 10, 0]}
+        angle={0.3}
+        penumbra={1}
+        intensity={1}
+        castShadow
       />
     </>
   );
@@ -72,20 +46,39 @@ export const PetView3D: React.FC<PetView3DProps> = (props) => {
   return (
     <View style={styles.container}>
       <Canvas
-        camera={{ position: [0, 0.5, 4], fov: 50 }}
+        camera={{ position: [0, 0, 4], fov: 50 }}
         onCreated={handleCreated}
         style={styles.canvas}
         gl={{
           antialias: true,
           alpha: true,
           preserveDrawingBuffer: true,
+          powerPreference: 'high-performance',
         }}
       >
         <Suspense fallback={null}>
-          <SceneContent {...props} />
+          <color attach="background" args={['#0a0a1a']} />
+
+          <Lighting />
+
+          {/* 玻璃球 */}
+          <GlassSphere />
+
+          {/* 相机控制 */}
+          <OrbitControls
+            enableZoom={true}
+            enablePan={false}
+            autoRotate
+            autoRotateSpeed={1}
+          />
         </Suspense>
       </Canvas>
-      {!isReady && <LoadingFallback />}
+
+      {!isReady && (
+        <View style={styles.loadingContainer}>
+          <Text style={styles.loadingText}>Loading...</Text>
+        </View>
+      )}
     </View>
   );
 };
@@ -93,7 +86,7 @@ export const PetView3D: React.FC<PetView3DProps> = (props) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: 'transparent',
+    backgroundColor: '#0a0a1a',
   },
   canvas: {
     flex: 1,
@@ -102,15 +95,12 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: '#0a0a1a',
   },
   loadingText: {
     color: '#00ffff',
     fontSize: 18,
     fontWeight: '600',
-    textShadowColor: '#00ffff',
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 10,
   },
 });
 
